@@ -1,0 +1,66 @@
+name: Diji Nabız APK Oluştur
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Java 21 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Bağımlılıkları yükle ve web derlemesi al
+        run: |
+          npm install
+          npm run build
+
+      - name: Capacitor Android projesini oluştur
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Kamera/flaş olmadan gerekli Android izinlerini ekle
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "BLUETOOTH_CONNECT" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />\n    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n    <uses-permission android:name="android.permission.BODY_SENSORS" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <application|' "$MANIFEST"
+          fi
+
+      - name: Redmi parmak izi Kotlin köprüsünü ekle
+        run: |
+          mkdir -p android/app/src/main/java/com/dijinabiz/app
+          if [ -f "android-bridge/RedmiHeartRatePlugin.kt" ]; then
+            cp android-bridge/RedmiHeartRatePlugin.kt android/app/src/main/java/com/dijinabiz/app/
+          fi
+
+      - name: Debug APK derle
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: APK dosyasını indirilebilir olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: DijiNabiz-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

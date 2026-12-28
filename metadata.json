@@ -1,0 +1,6 @@
+{
+  "name": "Diji Nabız",
+  "description": "Ekran içi parmak izi nabız ölçümü, öncesi-sonrası-toparlanma takibi, belirti kontrolü, saatlik kalp sağlığı uyarıları, akıllı saat entegrasyonu ve yapay zeka destekli sağlık raporu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
